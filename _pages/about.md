@@ -3,7 +3,7 @@ layout: about
 title: About
 permalink: /
 subtitle: >
-  Waterloo, Ontario, Canada
+  Toronto, Ontario, Canada
 
 profile:
   align: left
@@ -24,15 +24,16 @@ latest_posts:
   limit: 3 # leave blank to include all the blog posts
 ---
 
-I recently earned a PhD in Electrical and Computer Engineering from the
-University of Waterloo under the supervision of Dr. Paul A.S. Ward. My research
-focuses on computer science and engineering education, focusing on developing
-data-driven models to understand learning processes and designing [high-quality
-automated assessments](https://www.socassess.org/) that provide effective
-formative feedback to support learning.
+GPU systems researcher at Huawei Canada's Storage Lab, building GPU-initiated
+data-path infrastructure (zero-copy KV-cache offload, compile-time CUDA
+rewriting) and now post-training small LLMs to extract reusable coding skills
+from agent trajectories.
 
-I gained extensive teaching experience throughout his graduate studies. In 2021
-and 2022, I taught **Data Structures and Algorithms** and **Operating Systems**
-at Conestoga College. I later served as a sessional instructor at the University
-of Waterloo, teaching [Programming for
-Performance](https://github.com/h365chen/ece459) in 2023 and 2024.
+Alongside my engineering and research work, I have extensive teaching experience
+in systems courses. In 2021 and 2022, I taught **Operating Systems** and
+**Embedded Systems** courses at Conestoga College. I later served as a sessional
+instructor at the University of Waterloo, teaching [Programming for
+Performance](https://github.com/h365chen/ece459) in 2023 and 2024, covering
+memory management, concurrency, and CUDA. As a teaching assistant at Waterloo, I
+also supported **Database Systems**, **Distributed Computing**, and **Operating
+Systems**.
