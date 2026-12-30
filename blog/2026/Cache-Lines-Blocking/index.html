@@ -1,0 +1,305 @@
+<!DOCTYPE html> <html lang="en"> <head> <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"> <meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"> <meta http-equiv="X-UA-Compatible" content="IE=edge"> <title> Blocking the Loops | Huanyi Chen, PhD </title> <meta name="author" content="Huanyi Chen, PhD"> <meta name="description" content="About counting cache lines in matrix multiplication after adding one level of cache blocking"> <meta name="keywords" content="huanyi, chen, jekyll, jekyll-theme, academic-website, portfolio-website, teaching, tennis, resume, cv, publication"> <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; connect-src 'self' https:;"> <style>
+  :root {
+    --max-content-width: 930px;
+  }
+</style> <link rel="stylesheet" href="/assets/css/tailwind.css?v=50c64c15cbb9fd1ce6056fdb8bcb4b62"> <link rel="stylesheet" href="/assets/css/bootstrap-compat.css?v=aa8aa1241f76708eaa8c8fad88fe7955"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tocbot@4.36.4/dist/tocbot.css" integrity="sha256-zTN0r+0OKaIv2xqeNNIYxNk0pWJ6+IqPGc1iDgVzWF0=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" integrity="sha256-MVopmdyC2tYTiJ8wlktf0uh0v4NgT+vNdyVFepi7Q0c=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css" integrity="sha256-SzrCOBJbGVFMahewkgjwnApaV2+av1DwMAA+/QGLyZw=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/scholar-icons@1.0.3/css/scholar-icons.css" integrity="sha256-VY3hHVj/hNX3fYG6wtbA6TcKJQl7+FthzGSyIB64klY=" crossorigin="anonymous"> <link defer rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&amp;display=swap"> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-github.css?v=591dab5a4e56573bf4ef7fd332894c99" media="" id="highlight_theme_light"> <link rel="shortcut icon" href="/assets/img/favicon.ico?v=d476c8e8ff17bb60cb800f7ec5437498"> <link rel="stylesheet" href="/assets/css/main.css?v=3116ba77db9ee1581d05bb3e86fbf7f1"> <link rel="canonical" href="https://h365chen.github.io/blog/2026/Cache-Lines-Blocking/"> <script src="/assets/js/theme.js?v=5286c3e4c334d0ecb8fc0c40ff4fa7ec"></script> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-native.css?v=5847e5ed4a4568527aa6cfab446049ca" media="none" id="highlight_theme_dark"> <script>
+    initTheme();
+  </script> </head> <body class="fixed-top-nav "> <header> <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top" role="navigation"> <div class="container"> <a class="navbar-brand title font-weight-lighter" href="/"> <span class="font-weight-bold">Huanyi</span> Chen, PhD </a> <button class="navbar-toggler collapsed navbar-toggler-main" type="button" data-nav-toggle="navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation"> <span class="sr-only">Toggle navigation</span> <span class="icon-bar top-bar"></span> <span class="icon-bar middle-bar"></span> <span class="icon-bar bottom-bar"></span> </button> <div class="collapse navbar-collapse navbar-collapse-main" id="navbarNav"> <ul class="navbar-nav navbar-menu-list flex-nowrap"> <li class="nav-item "> <a class="nav-link" href="/">About </a> </li> <li class="nav-item active"> <a class="nav-link" href="/blog/">Blog </a> </li> <li class="nav-item "> <a class="nav-link" href="/teaching/">Teaching </a> </li> <li class="nav-item "> <a class="nav-link" href="/publications/">Publications </a> </li> <li class="nav-item "> <a class="nav-link" href="/cv/">CV </a> </li> <li class="nav-item "> <a class="nav-link" href="/tennis/">Tennis </a> </li> <li class="nav-item"> <button id="search-toggle" type="button" title="Search" aria-label="Open search"> <span class="nav-link">ctrl k <i class="fa-solid fa-magnifying-glass"></i></span> </button> </li> <li class="toggle-container"> <button id="light-toggle" type="button" title="Change theme" aria-label="Change color theme"> <i class="fa-half-sun-moon" id="light-toggle-system"></i> <i class="fa-solid fa-moon" id="light-toggle-dark"></i> <i class="fa-solid fa-sun" id="light-toggle-light"></i> </button> </li> </ul> </div> </div> </nav> <progress id="progress" value="0"> <div class="progress-container"> <span class="progress-bar"></span> </div> </progress> </header> <div class="container mt-5" role="main"> <div class="row"> <div class="col-sm-3"> <nav id="toc-sidebar" class="sticky-top toc toc-sidebar" aria-label="Table of contents" data-toc-collapse="expanded" data-toc-collapse-depth=""></nav> </div> <div class="col-sm-9"> <style type="text/css">
+    p.aside {
+  font-size: 0.875em;
+  font-style: italic;
+}
+table {
+  margin-bottom: 2rem;
+  font-size: 0.9em;
+}
+@media (max-width: 768px) {
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+  </style> <div class="post"> <header class="post-header"> <h1 class="post-title">Blocking the Loops</h1> <p class="post-meta"> Created on October 30, 2026 </p> <p class="post-tags"> <a href="/blog/2026"> <i class="fa-solid fa-calendar fa-sm"></i> 2026 </a>   ·   <a href="/blog/tag/algorithm"> <i class="fa-solid fa-hashtag fa-sm"></i> algorithm</a>   <a href="/blog/tag/cache-lines"> <i class="fa-solid fa-hashtag fa-sm"></i> cache-lines</a>   ·   <a href="/blog/category/notes"> <i class="fa-solid fa-tag fa-sm"></i> notes</a> </p> </header> <article class="post-content"> <div id="markdown-content"> <h2 id="where-we-left-off">Where We Left Off</h2> <p>This is the third and final post on counting cache lines in matrix multiplication. <a href="/blog/2026/Cache-Lines-in-Matrix-Multiplication/">Part 1</a> set up the cache line budget and analyzed the naive <code class="language-plaintext highlighter-rouge">i-j-k</code> loop, and <a href="/blog/2026/Cache-Lines-Reordering/">Part 2</a> reordered the loops to <code class="language-plaintext highlighter-rouge">i-k-j</code>. This post adds one level of cache blocking so that reused strips of $A$ and $B$ stay in the cache while a tile of $C$ is completed.</p> <h2 id="one-level-of-blocking">One Level of Blocking</h2> <p>The next step is to control the working set explicitly, so reused data stays in the cache instead of relying on the loop order alone. To do this, I process a $B_m \times B_n$ tile of $C$ to completion while streaming the $K$ dimension in chunks of $B_k$: the tile and chunk sizes set how much of $A$, $B$, and $C$ must be live at once.</p> <div class="language-c highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">// ii and jj select one C tile: ii is its first row, jj its first column.</span>
+<span class="c1">// They stay outside kk, so the tile is zeroed once and finished in place.</span>
+<span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">ii</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">ii</span> <span class="o">&lt;</span> <span class="n">M</span><span class="p">;</span> <span class="n">ii</span> <span class="o">+=</span> <span class="n">Bm</span><span class="p">)</span> <span class="p">{</span>
+  <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">jj</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">jj</span> <span class="o">&lt;</span> <span class="n">N</span><span class="p">;</span> <span class="n">jj</span> <span class="o">+=</span> <span class="n">Bn</span><span class="p">)</span> <span class="p">{</span>
+    <span class="cm">/* zero the C tile once */</span>
+    <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">i</span> <span class="o">=</span> <span class="n">ii</span><span class="p">;</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">ii</span> <span class="o">+</span> <span class="n">Bm</span><span class="p">;</span> <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span><span class="p">)</span> <span class="p">{</span>
+      <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">j</span> <span class="o">=</span> <span class="n">jj</span><span class="p">;</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="n">jj</span> <span class="o">+</span> <span class="n">Bn</span><span class="p">;</span> <span class="n">j</span> <span class="o">+=</span> <span class="mi">1</span><span class="p">)</span> <span class="p">{</span>
+        <span class="n">C</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="n">N</span> <span class="o">+</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span><span class="p">.</span><span class="mi">0</span><span class="n">f</span><span class="p">;</span> <span class="c1">// C[i][j] = 0</span>
+      <span class="p">}</span>
+    <span class="p">}</span>
+    <span class="c1">// kk is inside ii, jj: stream k in chunks while this C tile stays in cache.</span>
+    <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">kk</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">kk</span> <span class="o">&lt;</span> <span class="n">K</span><span class="p">;</span> <span class="n">kk</span> <span class="o">+=</span> <span class="n">Bk</span><span class="p">)</span> <span class="p">{</span>
+      <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">i</span> <span class="o">=</span> <span class="n">ii</span><span class="p">;</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">ii</span> <span class="o">+</span> <span class="n">Bm</span><span class="p">;</span> <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span><span class="p">)</span> <span class="p">{</span>
+        <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">k</span> <span class="o">=</span> <span class="n">kk</span><span class="p">;</span> <span class="n">k</span> <span class="o">&lt;</span> <span class="n">kk</span> <span class="o">+</span> <span class="n">Bk</span><span class="p">;</span> <span class="n">k</span> <span class="o">+=</span> <span class="mi">1</span><span class="p">)</span> <span class="p">{</span>
+          <span class="kt">float</span> <span class="n">a</span> <span class="o">=</span> <span class="n">A</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="n">K</span> <span class="o">+</span> <span class="n">k</span><span class="p">];</span> <span class="c1">// A[i][k]</span>
+          <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">j</span> <span class="o">=</span> <span class="n">jj</span><span class="p">;</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="n">jj</span> <span class="o">+</span> <span class="n">Bn</span><span class="p">;</span> <span class="n">j</span> <span class="o">+=</span> <span class="mi">1</span><span class="p">)</span> <span class="p">{</span>
+            <span class="n">C</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="n">N</span> <span class="o">+</span> <span class="n">j</span><span class="p">]</span> <span class="o">+=</span> <span class="n">a</span> <span class="o">*</span> <span class="n">B</span><span class="p">[</span><span class="n">k</span> <span class="o">*</span> <span class="n">N</span> <span class="o">+</span> <span class="n">j</span><span class="p">];</span> <span class="c1">// C[i][j] += a * B[k][j]</span>
+          <span class="p">}</span>
+        <span class="p">}</span>
+      <span class="p">}</span>
+    <span class="p">}</span>
+  <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div></div> <figure> <picture> <source class="responsive-img-srcset" srcset="/assets/img/posts/2026-10-30-blocked-tile-strips-480.webp 480w,/assets/img/posts/2026-10-30-blocked-tile-strips-800.webp 800w,/assets/img/posts/2026-10-30-blocked-tile-strips-1400.webp 1400w," type="image/webp" sizes="95vw"></source> <img src="/assets/img/posts/2026-10-30-blocked-tile-strips.png" class="img-fluid rounded z-depth-1" width="100%" height="auto" loading="lazy" onerror="this.onerror=null; document.querySelectorAll('.responsive-img-srcset').forEach(function (n) { n.remove(); });"> </picture> <figcaption class="caption">One level of blocking. Each (ii, jj) pair owns a B<sub>m</sub> × B<sub>n</sub> tile of C. Finishing that tile walks the full K dimension of the matching B<sub>m</sub> × K strip of A and K × B<sub>n</sub> strip of B. The strips are read chunk by chunk; they are not held in cache at once.</figcaption> </figure> <p>The three panels show the same picture for each matrix. The highlighted tiles and strips are all the data the current tile needs; everything outside them waits for another <code class="language-plaintext highlighter-rouge">(ii, jj)</code> iteration. The working set is smaller still: at any moment only the current chunk of each strip and the $C$ tile need to be live.</p> <h3 id="the-working-set">The working set</h3> <p>During each <code class="language-plaintext highlighter-rouge">kk</code> chunk, three blocks are live at once: the $C$ tile ($B_mB_n/c$ lines), the $A$ block ($B_mB_k/c$ lines), and the $B$ block ($B_kB_n/c$ lines). They have to fit in the cache that holds this level’s tile:</p> \[\frac{B_mB_k + B_kB_n + B_mB_n}{c} \le Q.\] <p>The <code class="language-plaintext highlighter-rouge">kk</code> loop sits inside the <code class="language-plaintext highlighter-rouge">ii,jj</code> loop so that the same $C$ tile stays live across all $K/B_k$ chunks. That placement matters. Each chunk replaces the $A$ and $B$ blocks, while the $C$ tile stays in place and accumulates the sum. If <code class="language-plaintext highlighter-rouge">kk</code> were outermost, the $C$ tile would be loaded and stored $K/B_k$ times, giving $2MN/c \cdot K/B_k$ transfers for $C$, which usually overwhelms the savings on $A$ and $B$.</p> <figure> <picture> <source class="responsive-img-srcset" srcset="/assets/img/posts/2026-10-30-kk-outermost-480.webp 480w,/assets/img/posts/2026-10-30-kk-outermost-800.webp 800w,/assets/img/posts/2026-10-30-kk-outermost-1400.webp 1400w," type="image/webp" sizes="95vw"></source> <img src="/assets/img/posts/2026-10-30-kk-outermost.png" class="img-fluid rounded z-depth-1" width="100%" height="auto" loading="lazy" onerror="this.onerror=null; document.querySelectorAll('.responsive-img-srcset').forEach(function (n) { n.remove(); });"> </picture> <figcaption class="caption">Flow of the C update line, assuming all of C does not fit in cache. Each grid shows C split into 2 × 2 tiles of 2 × 2 elements. Left: with kk inside ii, jj, one C tile stays in cache across all chunks and is loaded and stored once. Right: if kk were outermost, each kk pass sweeps all of C, as the red sweep arrows show, so the highlighted line misses and reloads every tile K/B<sub>k</sub> times.</figcaption> </figure> <p>To see where the reload happens in the code, put <code class="language-plaintext highlighter-rouge">kk</code> around the tile loops and leave the inner loops unchanged. The zeroing pass runs once before this loop:</p> <div class="language-c highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="cm">/* zero all of C once */</span>
+<span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">kk</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">kk</span> <span class="o">&lt;</span> <span class="n">K</span><span class="p">;</span> <span class="n">kk</span> <span class="o">+=</span> <span class="n">Bk</span><span class="p">)</span> <span class="p">{</span> <span class="c1">// one pass over all C tiles</span>
+  <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">ii</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">ii</span> <span class="o">&lt;</span> <span class="n">M</span><span class="p">;</span> <span class="n">ii</span> <span class="o">+=</span> <span class="n">Bm</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">jj</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">jj</span> <span class="o">&lt;</span> <span class="n">N</span><span class="p">;</span> <span class="n">jj</span> <span class="o">+=</span> <span class="n">Bn</span><span class="p">)</span> <span class="p">{</span>
+      <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">i</span> <span class="o">=</span> <span class="n">ii</span><span class="p">;</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">ii</span> <span class="o">+</span> <span class="n">Bm</span><span class="p">;</span> <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span><span class="p">)</span> <span class="p">{</span>
+        <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">k</span> <span class="o">=</span> <span class="n">kk</span><span class="p">;</span> <span class="n">k</span> <span class="o">&lt;</span> <span class="n">kk</span> <span class="o">+</span> <span class="n">Bk</span><span class="p">;</span> <span class="n">k</span> <span class="o">+=</span> <span class="mi">1</span><span class="p">)</span> <span class="p">{</span>
+          <span class="kt">float</span> <span class="n">a</span> <span class="o">=</span> <span class="n">A</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="n">K</span> <span class="o">+</span> <span class="n">k</span><span class="p">];</span> <span class="c1">// A[i][k]</span>
+          <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">j</span> <span class="o">=</span> <span class="n">jj</span><span class="p">;</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="n">jj</span> <span class="o">+</span> <span class="n">Bn</span><span class="p">;</span> <span class="n">j</span> <span class="o">+=</span> <span class="mi">1</span><span class="p">)</span> <span class="p">{</span>
+            <span class="c1">// The C line needed here was evicted while the earlier ii, jj</span>
+            <span class="c1">// iterations swept the rest of C, so this access reloads it.</span>
+            <span class="n">C</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="n">N</span> <span class="o">+</span> <span class="n">j</span><span class="p">]</span> <span class="o">+=</span> <span class="n">a</span> <span class="o">*</span> <span class="n">B</span><span class="p">[</span><span class="n">k</span> <span class="o">*</span> <span class="n">N</span> <span class="o">+</span> <span class="n">j</span><span class="p">];</span> <span class="c1">// C[i][j] += a * B[k][j]</span>
+          <span class="p">}</span>
+        <span class="p">}</span>
+      <span class="p">}</span>
+    <span class="p">}</span>
+  <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div></div> <p>The reload happens at <code class="language-plaintext highlighter-rouge">C[i * N + j] += a * B[k * N + j]</code>. On the first <code class="language-plaintext highlighter-rouge">kk</code> pass, that line loads each C tile when it reaches it. As the <code class="language-plaintext highlighter-rouge">ii, jj</code> loops continue, they touch every other tile, and because all of C does not fit in the cache, the earlier tile is evicted and written back. When the next <code class="language-plaintext highlighter-rouge">kk</code> pass returns to that tile, the same line misses and reloads it. Repeating this for all $K/B_k$ passes gives $2MN/c \cdot K/B_k$ transfers for C.</p> <h3 id="the-line-count">The line count</h3> <p>This count is for the <code class="language-plaintext highlighter-rouge">ii-jj-kk</code> loop order (outermost to innermost among the tile and chunk loops): <code class="language-plaintext highlighter-rouge">ii</code> and <code class="language-plaintext highlighter-rouge">jj</code> fix one C tile, and <code class="language-plaintext highlighter-rouge">kk</code> inside them streams all $K/B_k$ chunks before the loops move to the next tile.</p> <p>For one output tile $(ii,jj)$, the tile loop runs all $K/B_k$ chunks, so it reads a $B_m \times K$ strip of $A$ across them, which is $B_mK/c$ lines, and a $K \times B_n$ strip of $B$, which is $KB_n/c$ lines. It loads the $C$ tile once and writes it back once, for $2B_mB_n/c$ lines. There are $(M/B_m)(N/B_n)$ output tiles. The next figure shows the count for each matrix; the totals follow.</p> <figure> <picture> <source class="responsive-img-srcset" srcset="/assets/img/posts/2026-10-30-blocked-line-count-480.webp 480w,/assets/img/posts/2026-10-30-blocked-line-count-800.webp 800w,/assets/img/posts/2026-10-30-blocked-line-count-1400.webp 1400w," type="image/webp" sizes="95vw"></source> <img src="/assets/img/posts/2026-10-30-blocked-line-count.png" class="img-fluid rounded z-depth-1" width="100%" height="auto" loading="lazy" onerror="this.onerror=null; document.querySelectorAll('.responsive-img-srcset').forEach(function (n) { n.remove(); });"> </picture> <figcaption class="caption">Counting the line traffic tile by tile. The A strip is re-read once for every tile column, and the B strip is re-read once for every tile row. Each C tile is loaded and stored only once.</figcaption> </figure> \[\begin{aligned} L_A &amp;= \frac{M}{B_m}\frac{N}{B_n}\frac{B_mK}{c} = \frac{MNK}{cB_n},\\ L_B &amp;= \frac{M}{B_m}\frac{N}{B_n}\frac{KB_n}{c} = \frac{MNK}{cB_m},\\ L_C &amp;= \frac{M}{B_m}\frac{N}{B_n}\frac{B_mB_n}{c} = \frac{MN}{c},\\ S_C &amp;= \frac{M}{B_m}\frac{N}{B_n}\frac{B_mB_n}{c} = \frac{MN}{c}. \end{aligned}\] <p>Here $L_A$ and $L_B$ are the total cache lines loaded from $A$ and $B$, while $L_C$ and $S_C$ are the lines loaded from and stored to $C$.</p> <p>The total is</p> \[\begin{aligned} L_{\text{tiled}} &amp;= L_A + L_B + L_C + S_C \\ &amp;= \frac{MNK}{c}\left(\frac{1}{B_m}+\frac{1}{B_n}\right) + \frac{2MN}{c}. \end{aligned}\] <p>Each element of $A$ is now reused across $B_n$ columns of $C$, and each element of $B$ across $B_m$ rows of $C$. In the symmetric case $B_m=B_n=B_t$, where $B_t$ is the tile side length, the leading term becomes $\frac{MNK/c}{B_t/2}$. Compared with the unblocked loop’s leading term $MNK/c$, this is a reduction by roughly a factor of $B_t/2$: the unblocked loop pays $MNK/c$ for the matrix $B$ alone, while a tile pays $MNK/(cB_t)$ for each of $A$ and $B$.</p> <p>Arithmetic intensity is FLOPs divided by bytes moved between memory and the processor: here $2MNK$ FLOPs over $\ell \cdot L_{\text{tiled}}$ bytes, where $\ell$ is the line size in bytes. Ignoring the $2MN/c$ traffic term for $C$, it becomes</p> \[\begin{aligned} \frac{2MNK}{\ell \cdot L_{\text{tiled}}} &amp;\approx \frac{2}{b\left(1/B_m + 1/B_n\right)} \\ &amp;= \frac{2B_mB_n}{b(B_m+B_n)}. \end{aligned}\] <p>The $C$ term is small when $K$ is much larger than the tile dimensions. Its ratio to the $A$ and $B$ terms is</p> \[\begin{aligned} \frac{2MN/c}{(MNK/c)(1/B_m+1/B_n)} &amp;= \frac{2B_mB_n}{K(B_m+B_n)} \\ &amp;= \frac{B_t}{K} \qquad (B_m=B_n=B_t). \end{aligned}\] <p>For a $64 \times 64$ tile with $K=1024$, the $C$ term is $1/16 \approx 6\%$ of the $A$ and $B$ traffic, so dropping it changes the estimate only slightly.</p> <p>For $B_m=B_n=B_t$ and fp32, this is $B_t/b = B_t/4$ FLOPs/byte. A $64 \times 64$ tile gives about $16$ FLOPs/byte.</p> <p>Compare this with the unblocked <code class="language-plaintext highlighter-rouge">i-k-j</code> loop, whose working set fits when $Q \ge 2N/c+1$. Its traffic is $T_{\text{ikj}} = MNK/c + MK/c + 2MN/c$, the same count as the naive loop in <a href="/blog/2026/Cache-Lines-in-Matrix-Multiplication/#when-the-column-fits">Part 1</a> when the $K$-line column strip fits. For $M=N=K=1024$ that is about $4108$ MiB of traffic, or about $0.5$ FLOPs/byte. A $64 \times 64$ tile gives about $15.1$ FLOPs/byte once $C$ is included, roughly $30\times$ higher.</p> <h3 id="a-concrete-l1-tile">A concrete L1 tile</h3> <p>Let’s take a $32$ KiB L1, so $Q=512$ lines and $c=16$. Choose $B_m=B_n=64$ and $B_k=16$. The working set is</p> \[\begin{aligned} \frac{B_mB_k + B_kB_n + B_mB_n}{c} &amp;= \frac{64\cdot 16 + 16\cdot 64 + 64\cdot 64}{16} \\ &amp;= \frac{1024+1024+4096}{16} \\ &amp;= 384 \text{ lines} = 24 \text{ KiB}, \end{aligned}\] <p>which leaves room in the $32$ KiB cache. Two conditions pick the tile dimensions.</p> <p><strong>Condition 1 (alignment).</strong> $B_k$ must be a multiple of $c$, so each row segment of the tile occupies a whole number of cache lines; the smallest such $B_k$ is $c$ itself.</p> <p><strong>Condition 2 (capacity).</strong> For a symmetric tile with $B_m=B_n=B$ and $B_k=c$, substituting into the working set gives $(Bc+cB+B^2)/c \le Q$, which rearranges to</p> \[\begin{aligned} B^2+2Bc &amp;\le cQ, \\ B &amp;\le \sqrt{c^2+cQ}-c \\ &amp;\approx \sqrt{cQ} \qquad (\text{large } Q). \end{aligned}\] <p>With $Q=512$ and $c=16$, this gives $B \le \sqrt{16^2+16\cdot512}-16 \approx 75.9$, and the largest multiple of $16$ is $64$.</p> <p>The line count at the L1 boundary is</p> \[\begin{aligned} L_{\text{tiled}} &amp;= \frac{MNK}{c}\left(\frac{1}{B_m}+\frac{1}{B_n}\right) + \frac{2MN}{c} \\ &amp;= \frac{1024^3}{16}\left(\frac{1}{64}+\frac{1}{64}\right) + \frac{2\cdot 1024^2}{16} \\ &amp;= \frac{2\cdot 1024^3}{16\cdot 64} + \frac{2\cdot 1024^2}{16} \\ &amp;= 2{,}097{,}152 + 131{,}072 \\ &amp;= 2{,}228{,}224 \text{ lines} = 136 \text{ MiB}. \end{aligned}\] <p>That is a $30.2\times$ reduction from the $4108$ MiB of the unblocked <code class="language-plaintext highlighter-rouge">i-k-j</code> loop and about a $513\times$ reduction from the thrashing naive loop, at $15.1$ FLOPs/byte. The tile size came only from capacity. A real kernel also has to consider associativity and the register tile inside the microkernel.</p> </div> </article> <div id="giscus_thread" style="max-width: 930px; margin: 0 auto;"> <br> <script>
+    (function setupGiscus() {
+      function determineGiscusTheme() {
+        var theme = localStorage.getItem("theme") || document.documentElement.getAttribute("data-theme") || "system";
+if (theme === "dark") return "dark";
+if (theme === "light") return "light";
+var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+return prefersDark ? "dark" : "light";
+
+      }
+
+      var giscusTheme = determineGiscusTheme();
+      var attrs = {
+        src: "https://giscus.app/client.js",
+        "data-repo": "h365chen/h365chen.github.io",
+        "data-repo-id": "R_kgDOON3gHg",
+        "data-category": "Comments",
+        "data-category-id": "DIC_kwDOON3gHs4CpNS7",
+        "data-mapping": "title",
+        "data-strict": "1",
+        "data-reactions-enabled": "1",
+        "data-emit-metadata": "0",
+        "data-input-position": "bottom",
+        "data-theme": giscusTheme,
+        "data-lang": "en",
+        crossorigin: "anonymous",
+        async: true
+      };
+
+      var giscusScript = document.createElement("script");
+      Object.entries(attrs).forEach(function(entry) { giscusScript.setAttribute(entry[0], entry[1]); });
+      var host = document.getElementById("giscus_thread");
+      if (host) host.appendChild(giscusScript);
+    })();
+  </script> <noscript> Please enable JavaScript to view the <a href="http://giscus.app/?ref_noscript" rel="external nofollow noopener" target="_blank">comments powered by giscus.</a> </noscript> </div> </div> </div> </div> </div> <footer class="fixed-bottom" role="contentinfo"> <div class="container mt-0"> © Copyright 2026 Huanyi Chen, PhD. Powered by <a href="https://jekyllrb.com/" target="_blank" rel="external nofollow noopener">Jekyll</a> with <a href="https://github.com/alshedivat/al-folio" rel="external nofollow noopener" target="_blank">al-folio</a> theme. Hosted by <a href="https://pages.github.com/" target="_blank" rel="external nofollow noopener">GitHub Pages</a>. </div> </footer> <script>
+  window.alFolio = {
+    compatBootstrap: true
+  };
+</script> <script src="/assets/js/nav-toggle.js?v=141bd79a73ebc0f0b6ea58e440ae79fc"></script> <script src="/assets/js/bootstrap-compat.js?v=b5579a3408e7c44d505c6a9755578409"></script> <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script> <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js" integrity="sha256-htrLFfZJ6v5udOG+3kNLINIKh2gvoKqwEhHYfTTMICc=" crossorigin="anonymous"></script> <script defer src="/assets/js/masonry.js?v=e49affc7bd2646f6acdad1dbe02c2359" type="text/javascript"></script> <script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script> <script src="/assets/al_math/js/mathjax-setup.js"></script> <script src="/assets/js/tooltips-setup.js?v=fe487e99db6c43751e6e7bdb2d6a0611"></script> <script defer src="https://cdn.jsdelivr.net/npm/tocbot@4.36.4/dist/tocbot.min.js" integrity="sha256-lo/r+jQ81wWrxdIiiiEEd538z4+dTJTt+leOuAS7GCw=" crossorigin="anonymous"></script> <script src="/assets/js/no_defer.js?v=53b1b1a645525975c963ce8bf8bfefcf"></script> <script defer src="/assets/js/common.js?v=87baac90f765f2f3362dcf6aaf312a8a"></script> <script defer src="/assets/js/copy_code.js?v=c8a01c11a92744d44b093fc3bda915df" type="text/javascript"></script> <script defer src="/assets/js/jupyter_new_tab.js?v=896d254890d9b47f0281f63bfccf0dee"></script> <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script> <script async src="https://badge.dimensions.ai/badge.js"></script> <script async src="https://www.googletagmanager.com/gtag/js?id=G-J33LN321SW"></script> <script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag() {
+    window.dataLayer.push(arguments);
+  }
+  gtag("js", new Date());
+  gtag("config", "G-J33LN321SW");
+</script> <script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js" integrity="sha256-ZgMyDAIYDYGxbcpJcfUnYwNevG/xi9OHKaR/8GK+jWc=" crossorigin="anonymous"></script> <script defer src="/assets/al_img_tools/js/zoom.js"></script> <script defer src="/assets/js/progress-bar.js?v=499464c5c63ced6cf7ad62509f1e2610" type="text/javascript"></script> <script src="https://cdn.jsdelivr.net/npm/vanilla-back-to-top@7.2.1/dist/vanilla-back-to-top.min.js" integrity="sha256-uMJJ3EoTyfRBoTbR+lrfu1uRQ87RZG8AR3cVNuQVeFg=" crossorigin="anonymous"></script> <script>
+    addBackToTop();
+  </script> <script type="module" src="/assets/al_search/js/search/ninja-keys.min.js"></script> <ninja-keys hidebreadcrumbs noautoloadmdicons placeholder="Type to start searching"></ninja-keys> <script src="/assets/al_search/js/search-setup.js"></script> <script>
+// get the ninja-keys element
+const ninja = document.querySelector('ninja-keys');
+
+// add the home and posts menu items
+ninja.data = [{
+    id: "nav-about",
+    title: "About",
+    section: "Navigation",
+    handler: () => {
+      window.location.href = "/";
+    },
+  },{id: "nav-blog",
+          title: "Blog",
+          description: "",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/blog/";
+          },
+        },{id: "nav-teaching",
+          title: "Teaching",
+          description: "Courses that I taught, participated in, and enjoyed.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/teaching/";
+          },
+        },{id: "nav-publications",
+          title: "Publications",
+          description: "",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/publications/";
+          },
+        },{id: "nav-cv",
+          title: "CV",
+          description: "",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/cv/";
+          },
+        },{id: "nav-tennis",
+          title: "Tennis",
+          description: "",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/tennis/";
+          },
+        },{id: "post-blocking-the-loops",
+        
+          title: "Blocking the Loops",
+        
+        description: "About counting cache lines in matrix multiplication after adding one level of cache blocking",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/Cache-Lines-Blocking/";
+          
+        },
+      },{id: "post-reordering-the-loops",
+        
+          title: "Reordering the Loops",
+        
+        description: "About counting cache lines in matrix multiplication after reordering the triple loop to i-k-j",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/Cache-Lines-Reordering/";
+          
+        },
+      },{id: "post-counting-cache-lines-in-matrix-multiplication",
+        
+          title: "Counting Cache Lines in Matrix Multiplication",
+        
+        description: "About counting cache lines in matrix multiplication, starting with the cache line budget and the naive triple loop",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/Cache-Lines-in-Matrix-Multiplication/";
+          
+        },
+      },{id: "post-from-requirements-to-constraints",
+        
+          title: "From Requirements to Constraints",
+        
+        description: "About writing the three business requirements of a sample ER design as cardinality constraints",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/From-Requirements-to-Constraints/";
+          
+        },
+      },{id: "post-decomposition-and-augmentation",
+        
+          title: "Decomposition and Augmentation",
+        
+        description: "About deriving implied cardinality constraints from the one that is written",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/Decomposition-and-Augmentation/";
+          
+        },
+      },{id: "post-implicit-cardinality-constraints",
+        
+          title: "Implicit Cardinality Constraints",
+        
+        description: "About the cardinality constraints a design implies without stating them",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/Implicit-Cardinality-Constraints/";
+          
+        },
+      },{id: "post-unified-cardinality-constraints",
+        
+          title: "Unified Cardinality Constraints",
+        
+        description: "About interpreting cardinality constraints in UML and ER designs",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/Unified-Cardinality-Constraints/";
+          
+        },
+      },{id: "post-look-here-or-look-across",
+        
+          title: "Look Here or Look Across",
+        
+        description: "About interpreting cardinality constraints in UML and ER designs",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/Look-Here-Look-Across/";
+          
+        },
+      },{id: "post-finding-articulation-points-and-biconnected-components",
+        
+          title: "Finding Articulation Points and Biconnected Components",
+        
+        description: "An application of using Depth First Search (DFS) to find articulation points and biconnected components of a graph",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/DFS-Articulation-Points/";
+          
+        },
+      },{
+        id: 'social-email',
+        title: 'email',
+        section: 'Socials',
+        handler: () => {
+          window.open("mailto:%68%75%61%6E%79%69.%63%68%65%6E@%75%77%61%74%65%72%6C%6F%6F.%63%61", "_blank");
+        },
+      },{
+        id: 'social-linkedin',
+        title: 'LinkedIn',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://www.linkedin.com/in/huanyichen", "_blank");
+        },
+      },{
+        id: 'social-scholar',
+        title: 'Google Scholar',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://scholar.google.com/citations?user=ibdj9O4AAAAJ", "_blank");
+        },
+      },{
+      id: 'light-theme',
+      title: 'Change theme to light',
+      description: 'Change the theme of the site to Light',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("light");
+      },
+    },
+    {
+      id: 'dark-theme',
+      title: 'Change theme to dark',
+      description: 'Change the theme of the site to Dark',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("dark");
+      },
+    },
+    {
+      id: 'system-theme',
+      title: 'Use system default theme',
+      description: 'Change the theme of the site to System Default',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("system");
+      },
+    },];
+
+</script> <script src="/assets/al_search/js/shortcut-key.js"></script> </body> </html>
