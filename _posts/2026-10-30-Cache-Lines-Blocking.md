@@ -5,6 +5,7 @@ date: 2026-10-30
 description: About counting cache lines in matrix multiplication after adding one level of cache blocking
 categories: notes
 tags: [algorithm, cache-lines]
+thumbnail: assets/img/posts/2026-10-30-blocked-tile-strips.png
 giscus_comments: true
 related_posts: false
 pretty_table: false

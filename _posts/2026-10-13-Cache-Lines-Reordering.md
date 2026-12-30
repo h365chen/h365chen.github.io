@@ -5,6 +5,7 @@ date: 2026-10-13
 description: About counting cache lines in matrix multiplication after reordering the triple loop to i-k-j
 categories: notes
 tags: [algorithm, cache-lines]
+thumbnail: assets/img/posts/2026-10-13-loop-orders.png
 giscus_comments: true
 related_posts: false
 pretty_table: false

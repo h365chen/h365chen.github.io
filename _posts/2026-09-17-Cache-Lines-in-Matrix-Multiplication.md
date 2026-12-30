@@ -5,6 +5,7 @@ date: 2026-09-17
 description: About counting cache lines in matrix multiplication, starting with the cache line budget and the naive triple loop
 categories: notes
 tags: [algorithm, cache-lines]
+thumbnail: assets/img/posts/2026-09-17-row-major.png
 giscus_comments: true
 related_posts: false
 pretty_table: false
